@@ -51,6 +51,8 @@ const routes = [
 
   { path: '/blog', name: 'Blog', component: () => import('../pages/BlogPage.vue') },
   { path: '/blog/:id', name: 'BlogDetail', component: () => import('../pages/BlogDetailPage.vue') },
+  // Old article addresses /blog/<category>/<post> (the server answers these with a 301; this covers in-app links)
+  { path: '/blog/:category/:id', redirect: (to) => ({ path: `/blog/${to.params.id}`, query: to.query, hash: to.hash }) },
   { path: '/login', name: 'Login', component: () => import('../pages/LoginPage.vue') },
   { path: '/signup', name: 'SignUp', component: () => import('../pages/SignUpPage.vue') },
   { path: '/forgot-password', name: 'ForgotPassword', component: () => import('../pages/ForgotPasswordPage.vue') },

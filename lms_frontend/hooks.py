@@ -32,6 +32,8 @@ home_page = "index"
 
 # Custom page renderer to intercept SPA routes before Frappe's built-in handlers
 page_renderer = [
+	"lms_frontend.page_renderer.BlogLegacyRedirectRenderer",
+	"lms_frontend.page_renderer.BlogSitemapRenderer",
 	"lms_frontend.page_renderer.SPAPageRenderer",
 ]
 

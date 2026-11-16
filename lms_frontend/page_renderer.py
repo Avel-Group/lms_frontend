@@ -5,8 +5,17 @@ before Frappe's built-in renderers (e.g., Blog Post) can claim them.
 """
 
 import os
+
 import frappe
 from frappe.website.page_renderers.base_renderer import BaseRenderer
+from frappe.website.utils import build_response
+
+from lms_frontend import blog_seo
+
+
+def _request_path(fallback):
+	request = getattr(frappe.local, "request", None)
+	return (request.path if request else fallback or "").strip("/")
 
 
 # Routes that the Vue SPA handles - these must be intercepted before
@@ -66,6 +75,12 @@ class SPAPageRenderer(BaseRenderer):
 			content = content.replace('src="/images/', 'src="/assets/lms_frontend/frontend/images/')
 			content = content.replace('href="/images/', 'href="/assets/lms_frontend/frontend/images/')
 
+			# Blog articles get their own title, description, canonical and social tags
+			article = blog_seo.article_name_from_path(_request_path(self.path))
+			post = blog_seo.get_published_post(article) if article else None
+			if post:
+				content = blog_seo.inject_article_head(content, blog_seo.build_meta(post))
+
 			# Inject CSRF Token
 			from frappe.sessions import get_csrf_token
 
@@ -81,3 +96,41 @@ class SPAPageRenderer(BaseRenderer):
 		except Exception as e:
 			frappe.log_error(f"SPAPageRenderer error: {str(e)}")
 			raise
+
+
+class BlogLegacyRedirectRenderer(BaseRenderer):
+	"""301 from an old /blog/<category>/<post> address to the canonical /blog/<post>.
+
+	Only for published posts; any other three-part /blog path falls through to the SPA unchanged.
+	"""
+
+	def can_render(self):
+		self.target = blog_seo.find_post_for_legacy_path(_request_path(self.path))
+		return bool(self.target)
+
+	def render(self):
+		location = blog_seo.canonical_path(self.target)
+		query = frappe.local.request.query_string if getattr(frappe.local, "request", None) else b""
+		if query:
+			location += "?" + query.decode("utf-8", "ignore")
+		return build_response(
+			self.path,
+			"",
+			301,
+			{"Location": location, "Cache-Control": "public, max-age=3600"},
+		)
+
+
+class BlogSitemapRenderer(BaseRenderer):
+	"""sitemap.xml as Frappe builds it, with blog entries made canonical (see blog_seo.canonicalise_sitemap_links)."""
+
+	def can_render(self):
+		return _request_path(self.path) == "sitemap.xml"
+
+	def render(self):
+		from frappe.www.sitemap import get_context
+
+		context = frappe._dict()
+		links = blog_seo.canonicalise_sitemap_links(get_context(context)["links"])
+		xml = frappe.render_template("frappe/www/sitemap.xml", {"links": links})
+		return build_response("sitemap.xml", xml, 200, {"Content-Type": "application/xml; charset=utf-8"})
