@@ -26,9 +26,11 @@
             
             <!-- Price Display for Paid Courses -->
             <div v-if="course.paid_course && !course.is_enrolled" class="flex items-center gap-3 mb-8">
-               <span class="text-3xl font-bold text-brown-700 font-display">{{ course.currency }} {{ (course.course_price || 0).toLocaleString() }}</span>
+               <span class="text-3xl font-bold text-brown-700 font-display" data-testid="course-price">{{ priceText(course) }}</span>
                <span class="px-3 py-1 bg-brown-50 text-brown-600 rounded-lg text-[10px] font-black uppercase tracking-widest">Premium Module</span>
             </div>
+            <p v-if="course.paid_course && !course.is_enrolled && priceNote(course)" class="-mt-6 mb-6 text-xs text-slate-500" data-testid="course-price-note">{{ priceNote(course) }}</p>
+            <DisplayCurrencySelector v-if="course.paid_course && !course.is_enrolled && course.price_display" class="-mt-4 mb-8" :options="currencyOptions(course)" @change="fetchCourseDetails" />
 
             <p class="text-lg text-slate-500 leading-relaxed mb-10 line-clamp-3">{{ course.short_introduction }}</p>
             
@@ -165,6 +167,8 @@ import {
 } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { chapterCount, chapterLabel } from '../../data/chapterCount'
+import { priceText, priceNote, currencyOptions, withDisplayCurrency } from '../../data/displayCurrency'
+import DisplayCurrencySelector from '../../components/price/DisplayCurrencySelector.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -185,7 +189,7 @@ function handleImagePath(path) {
 async function fetchCourseDetails() {
   loading.value = true
   try {
-     const resDetail = await fetch(`/api/method/lms.lms.v2_api.get_course_details_v2?course_id=${courseId}`)
+     const resDetail = await fetch(withDisplayCurrency(`/api/method/lms.lms.v2_api.get_course_details_v2?course_id=${courseId}`))
      const dataDetail = await resDetail.json()
      course.value = dataDetail.message || null
   } catch (e) {

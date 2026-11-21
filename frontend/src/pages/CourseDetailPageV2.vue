@@ -147,15 +147,20 @@
                 v-if="course.paid_course && !course.is_enrolled"
                 class="flex flex-col items-start"
               >
-                <span class="text-2xl font-display font-bold text-slate-900"
-                  >{{ course.currency }}
-                  {{ (course.course_price || 0).toLocaleString() }}</span
+                <span class="text-2xl font-display font-bold text-slate-900" data-testid="course-price"
+                  >{{ priceText(course) }}</span
                 >
+                <span v-if="priceNote(course)" class="text-xs text-slate-500" data-testid="course-price-note">{{ priceNote(course) }}</span>
                 <span
                   class="text-[9px] font-black uppercase tracking-widest text-slate-600"
                   >Total Fee</span
                 >
               </div>
+              <DisplayCurrencySelector
+                v-if="course.paid_course && !course.is_enrolled && course.price_display"
+                :options="currencyOptions(course)"
+                @change="fetchCourseDetails"
+              />
             </div>
             <!-- 12-month access period (Terms v2.2 clause 6) -->
             <p v-if="course.is_enrolled && course.course_access?.access_expired" class="-mt-4 text-sm font-semibold text-red-600">
@@ -451,6 +456,8 @@ import {
 import { useAuth } from "../composables/useAuth";
 import CourseCard from "../components/ui/CourseCard.vue";
 import { domain } from "../data/helper";
+import { priceText, priceNote, currencyOptions, withDisplayCurrency } from "../data/displayCurrency";
+import DisplayCurrencySelector from "../components/price/DisplayCurrencySelector.vue";
 import { createLatestGuard, safeImagePath } from "../data/imagePolicy";
 import { acceptCourseResponse, stillOnCourse } from "../data/courseResponse";
 import { chapterCount, chapterLabel } from "../data/chapterCount";
@@ -507,7 +514,7 @@ async function fetchCourseDetails() {
   let result = null;
   try {
     const response = await fetch(
-      `${domain}/api/method/lms.lms.v2_api.get_course_details_v2?course_id=${encodeURIComponent(id)}`
+      withDisplayCurrency(`${domain}/api/method/lms.lms.v2_api.get_course_details_v2?course_id=${encodeURIComponent(id)}`)
     );
     const data = await response.json();
     // strict: 2xx and an id naming the requested course (as the backend resolves it), else "not found"
