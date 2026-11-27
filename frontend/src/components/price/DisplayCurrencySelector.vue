@@ -9,15 +9,25 @@
   </div>
 </template>
 <script setup>
-import { ref } from "vue";
-import { getDisplayCurrency, setDisplayCurrency } from "../../data/displayCurrency";
+import { onMounted, ref } from "vue";
+import { getDisplayCurrency, setDisplayCurrency, requestDisplaySelection } from "../../data/displayCurrency";
 
-defineProps({ options: { type: Array, default: () => [] } });
+const props = defineProps({ options: { type: Array, default: () => [] }, chosen: { type: String, default: "" } });
 const emit = defineEmits(["change"]);
-const current = ref(getDisplayCurrency());
+const saved = getDisplayCurrency();
+const current = ref(props.options.includes(saved) ? saved : "");
+if (saved && !props.options.includes(saved)) setDisplayCurrency("");
+// Compare against the server-accepted selection, not component lifetime: a
+// loading spinner may remount this selector after every response.
+onMounted(() => {
+  if (props.chosen !== current.value) {
+    requestDisplaySelection(current.value);
+    emit("change", current.value);
+  }
+});
 function choose(code) {
-  setDisplayCurrency(code);
-  current.value = getDisplayCurrency();
+  current.value = setDisplayCurrency(code);
+  requestDisplaySelection(current.value);
   emit("change", current.value);
 }
 </script>

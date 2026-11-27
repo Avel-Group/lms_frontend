@@ -29,8 +29,8 @@
                <span class="text-3xl font-bold text-brown-700 font-display" data-testid="course-price">{{ priceText(course) }}</span>
                <span class="px-3 py-1 bg-brown-50 text-brown-600 rounded-lg text-[10px] font-black uppercase tracking-widest">Premium Module</span>
             </div>
-            <p v-if="course.paid_course && !course.is_enrolled && priceNote(course)" class="-mt-6 mb-6 text-xs text-slate-500" data-testid="course-price-note">{{ priceNote(course) }}</p>
-            <DisplayCurrencySelector v-if="course.paid_course && !course.is_enrolled && course.price_display" class="-mt-4 mb-8" :options="currencyOptions(course)" @change="fetchCourseDetails" />
+            <p v-if="course.paid_course && !course.is_enrolled && priceNote(course)" class="-mt-6 mb-6 text-sm text-slate-700" data-testid="course-price-note">{{ priceNote(course) }}</p>
+            <DisplayCurrencySelector v-if="course.paid_course && !course.is_enrolled && course.price_display" class="-mt-4 mb-8" :options="currencyOptions(course)" :chosen="course.price_display.chosen || ''" @change="fetchCourseDetails" />
 
             <p class="text-lg text-slate-500 leading-relaxed mb-10 line-clamp-3">{{ course.short_introduction }}</p>
             
@@ -189,7 +189,7 @@ function handleImagePath(path) {
 async function fetchCourseDetails() {
   loading.value = true
   try {
-     const resDetail = await fetch(withDisplayCurrency(`/api/method/lms.lms.v2_api.get_course_details_v2?course_id=${courseId}`))
+     const resDetail = await fetch(withDisplayCurrency(`/api/method/lms.lms.v2_api.get_course_details_v2?course_id=${courseId}`, undefined, Boolean(course.value?.price_display)))
      const dataDetail = await resDetail.json()
      course.value = dataDetail.message || null
   } catch (e) {
