@@ -20,6 +20,7 @@ declare module 'vue' {
     CtaBanner: typeof import('./src/components/home/CtaBanner.vue')['default']
     CtaSection: typeof import('./src/components/home/v5/CtaSection.vue')['default']
     CtaSectionV4: typeof import('./src/components/home/v4/CtaSectionV4.vue')['default']
+    DisplayCurrencySelector: typeof import('./src/components/price/DisplayCurrencySelector.vue')['default']
     FaqAccordion: typeof import('./src/components/ui/FaqAccordion.vue')['default']
     FaqSection: typeof import('./src/components/home/FaqSection.vue')['default']
     FeatureCard: typeof import('./src/components/ui/FeatureCard.vue')['default']
