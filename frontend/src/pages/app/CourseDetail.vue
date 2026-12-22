@@ -25,9 +25,10 @@
             <h1 class="text-3xl lg:text-5xl font-display font-bold text-slate-900 mb-6 leading-tight">{{ course.title }}</h1>
             
             <!-- Price Display for Paid Courses -->
-            <div v-if="course.paid_course && !course.is_enrolled" class="flex items-center gap-3 mb-8">
-               <span class="text-3xl font-bold text-brown-700 font-display">{{ course.currency }} {{ (course.course_price || 0).toLocaleString() }}</span>
-               <span class="px-3 py-1 bg-brown-50 text-brown-600 rounded-lg text-[10px] font-black uppercase tracking-widest">Premium Module</span>
+            <div v-if="course.paid_course && !course.is_enrolled" class="flex items-center gap-3 mb-8" :class="{ 'flex-wrap': fee.note }">
+               <span class="text-3xl font-bold text-brown-700 font-display">{{ fee.text }}</span>
+               <span class="px-3 py-1 bg-brown-50 text-brown-600 rounded-lg text-[10px] font-black uppercase tracking-widest">{{ fee.label }}</span>
+               <p v-if="fee.note" class="basis-full text-xs leading-relaxed text-slate-600">{{ fee.note }}</p>
             </div>
 
             <p class="text-lg text-slate-500 leading-relaxed mb-10 line-clamp-3">{{ course.short_introduction }}</p>
@@ -153,7 +154,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { 
   StarIcon, 
@@ -165,6 +166,7 @@ import {
 } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { chapterCount, chapterLabel } from '../../data/chapterCount'
+import { courseFeeDisplay, courseEnrollmentAlert } from '../../data/courseFeeDisplay'
 
 const route = useRoute()
 const router = useRouter()
@@ -172,6 +174,7 @@ const courseId = route.params.id
 const { user } = useAuth()
 
 const course = ref(null)
+const fee = computed(() => courseFeeDisplay(course.value, 'Premium Module'))
 const loading = ref(true)
 const enrolling = ref(false)
 
@@ -216,7 +219,7 @@ async function handleAction() {
          course.value.is_enrolled = true
          router.push(`/portal/learn/${courseId}`)
       } else if (data.message && data.message.status === 'payment_required') {
-         alert(`${data.message.message} Price: ${data.message.currency} ${data.message.price}`)
+         alert(courseEnrollmentAlert(course.value, data.message))
          // Redirect to Stripe checkout
       }
    } catch (e) {

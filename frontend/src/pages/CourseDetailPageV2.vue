@@ -148,13 +148,13 @@
                 class="flex flex-col items-start"
               >
                 <span class="text-2xl font-display font-bold text-slate-900"
-                  >{{ course.currency }}
-                  {{ (course.course_price || 0).toLocaleString() }}</span
+                  >{{ fee.text }}</span
                 >
                 <span
                   class="text-[9px] font-black uppercase tracking-widest text-slate-600"
-                  >Total Fee</span
+                  >{{ fee.label }}</span
                 >
+                <p v-if="fee.note" class="mt-1 max-w-xs text-xs leading-relaxed text-slate-600">{{ fee.note }}</p>
               </div>
             </div>
             <!-- 12-month access period (Terms v2.2 clause 6) -->
@@ -454,12 +454,14 @@ import { domain } from "../data/helper";
 import { createLatestGuard, safeImagePath } from "../data/imagePolicy";
 import { acceptCourseResponse, stillOnCourse } from "../data/courseResponse";
 import { chapterCount, chapterLabel } from "../data/chapterCount";
+import { courseFeeDisplay } from "../data/courseFeeDisplay";
 
 const route = useRoute();
 const router = useRouter();
 const { user } = useAuth();
 
 const course = ref(null);
+const fee = computed(() => courseFeeDisplay(course.value));
 const loading = ref(true);
 const enrolling = ref(false);
 
