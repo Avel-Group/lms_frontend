@@ -59,7 +59,7 @@
       class="bg-white border-b border-gray-100 pt-16 pb-20 lg:pt-24 lg:pb-32 relative overflow-hidden"
     >
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div class="flex flex-col lg:flex-row gap-16 items-start">
+        <div class="flex flex-col lg:flex-row gap-8 lg:gap-16 items-start">
           <!-- Left: Content -->
           <div class="flex-1 space-y-10">
             <div class="space-y-6">
@@ -167,18 +167,18 @@
           </div>
 
           <!-- Right: Image -->
-          <div class="lg:w-[480px] shrink-0 relative group">
+          <div class="w-full max-w-[480px] lg:w-2/5 shrink-0 self-center lg:self-start relative group">
             <div
               class="absolute -inset-4 bg-gray-50 rounded-2xl -z-10 transform group-hover:rotate-2 transition-transform duration-700"
             ></div>
             <div
-              class="aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl shadow-slate-200/50 relative bg-slate-100"
+              class="aspect-[16/10] rounded-2xl overflow-hidden p-2 shadow-2xl shadow-slate-200/50 relative bg-slate-100"
             >
               <img
                 v-if="!heroFallbackFailed"
                 :src="heroImageFailed ? FALLBACK_IMAGE : handleImagePath(course.image)"
                 alt=""
-                class="w-full h-full object-cover transform transition-transform duration-1000 group-hover:scale-105"
+                class="w-full h-full object-contain"
                 @error="onImgError"
               />
               <div
