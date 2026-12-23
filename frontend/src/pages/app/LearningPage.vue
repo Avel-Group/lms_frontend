@@ -473,7 +473,7 @@
         <!-- Empty / Idle State -->
         <div v-else-if="!loading" class="flex-1 flex flex-col items-center justify-center text-slate-400 bg-slate-50/20">
            <div class="w-20 h-20 mb-8 opacity-10">
-              <img src="/images/main-logo.png" class="w-full h-auto grayscale" />
+              <img src="/images/main-logo-web.png" class="w-full h-auto grayscale" />
            </div>
            <p class="font-black uppercase tracking-[0.2em] text-[10px] text-slate-300">Aviation Training Systems</p>
            <p class="mt-4 text-sm font-medium text-slate-400">Select a lesson from the flight curriculum to begin.</p>
