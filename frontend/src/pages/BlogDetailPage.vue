@@ -49,12 +49,12 @@
         <!-- Featured Image -->
         <div v-if="post.image" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mb-16">
             <div class="aspect-w-16 aspect-h-9 rounded-2xl overflow-hidden shadow-2xl">
-                 <img :src="post.image" :alt="post.title" class="w-full h-full object-cover">
+                 <img :src="post.image" :alt="post.imageAlt" class="w-full h-full object-cover">
             </div>
         </div>
 
         <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="prose prose-lg prose-brown mx-auto prose-img:rounded-xl prose-headings:font-bold prose-a:text-brown-600 hover:prose-a:text-brown-800" v-html="post.content">
+            <div class="blog-article-content prose prose-lg prose-brown mx-auto prose-img:rounded-xl prose-headings:font-bold prose-a:text-brown-600 hover:prose-a:text-brown-800" v-html="post.content">
             </div>
             
             <!-- Tags/Share (Optional) -->
@@ -90,20 +90,37 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { applyBlogHead, clearBlogHead, headerImageAlt } from '../data/blogHead.js'
 
 const route = useRoute()
 const loading = ref(true)
 const post = ref(null)
 
+// Article title, summary, canonical URL, social tags and header-image alt text (published posts only).
+async function fetchMeta(slug) {
+    try {
+        const res = await fetch(`/api/method/lms_frontend.blog_seo.get_blog_meta?slug=${encodeURIComponent(slug)}`)
+        return (await res.json()).message || null
+    } catch (e) {
+        console.error('Error fetching blog post meta:', e)
+        return null
+    }
+}
+
 async function fetchPost(slug) {
     loading.value = true
     post.value = null
+    const metaRequest = fetchMeta(slug)
     try {
         const res = await fetch(`/api/method/lms.api.public.get_blog_detail?slug=${slug}`)
         const json = await res.json()
         const data = json.message
+        const meta = await metaRequest
+        if (slug !== route.params.id) return // a newer article was opened meanwhile
+        if (meta) applyBlogHead(meta)
+        else clearBlogHead()
 
         if (data) {
             post.value = {
@@ -116,6 +133,7 @@ async function fetchPost(slug) {
                 date: data.published_on,
                 author: data.blogger,
                 image: data.meta_image,
+                imageAlt: headerImageAlt(meta),
                 readTime: '5 min read'
             }
         }
@@ -123,7 +141,7 @@ async function fetchPost(slug) {
         console.error('Error fetching blog post:', e)
         post.value = null
     } finally {
-        loading.value = false
+        if (slug === route.params.id) loading.value = false
     }
 }
 
@@ -133,6 +151,11 @@ watch(() => route.params.id, (newId) => {
 
 onMounted(() => {
     fetchPost(route.params.id)
+})
+
+// Leaving the article: put the site's default title/description back and remove the article tags.
+onUnmounted(() => {
+    clearBlogHead()
 })
 </script>
 
@@ -147,5 +170,23 @@ onMounted(() => {
     margin-bottom: 1.5em;
     line-height: 1.8;
     color: #4b5563;
+}
+
+/* Blog posts are written in Frappe's editor (Quill 2), which stores every list as <ol> and marks each
+   item with data-list="bullet" or data-list="ordered". Show bullet items as bullets and keep numbering
+   only for numbered items (bullet items do not advance the number). Plain <ul>/<ol> keep the
+   typography defaults (disc / decimal). */
+.blog-article-content li[data-list="bullet"] {
+    list-style-type: disc;
+    counter-increment: list-item 0;
+}
+.blog-article-content li[data-list="ordered"] {
+    list-style-type: decimal;
+}
+.blog-article-content ul > li {
+    list-style-type: disc;
+}
+.blog-article-content li > .ql-ui {
+    display: none;
 }
 </style>
